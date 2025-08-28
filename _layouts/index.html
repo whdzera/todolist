@@ -2,52 +2,90 @@
 layout: default
 ---
 
-<div class="flex flex-col items-center p-7 rounded-2xl">
-  <div>
-    <img
-      class="size-48 shadow-xl rounded-md"
-      alt=""
-      src="https://picsum.photos/200/300"
-    />
-  </div>
-  <div class="mt-4 text-center">
-    <h1>Jekyll Template Starter</h1>
-  </div>
-</div>
-
-<div class="flex flex-col items-center mt-8">
-  <article
-    class="border border-gray-300 dark:border-gray-700 rounded-lg shadow p-4 mb-4 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
-    data-controller="message"
-  >
-    <div
-      class="flex justify-between items-center border-b border-gray-200 dark:border-gray-600 pb-2 mb-2"
+<div data-controller="todo" class="container mx-auto px-4 py-8">
+  <div class="text-center mb-8">
+    <h1
+      class="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-blue-600 mb-2"
     >
-      <p class="font-bold">Notification</p>
-      <button
-        class="text-gray-300 hover:text-red-500 transition-colors cursor-pointer"
-        aria-label="delete"
-        data-action="click->message#hide"
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          class="w-5 h-5"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
+      To-Do List
+    </h1>
+  </div>
+
+  <div class="max-w-2xl mx-auto">
+    <!-- Input Section -->
+    <div
+      class="bg-gray-800 rounded-lg p-6 mb-6 shadow-xl border border-gray-700"
+    >
+      <form data-action="submit->todo#addTask" class="space-y-4">
+        <div class="relative">
+          <textarea
+            data-todo-target="input"
+            data-action="keydown->todo#handleKeydown"
+            placeholder="What needs to be done?"
+            class="w-full p-4 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none min-h-[50px] transition-all"
+            rows="2"
+          ></textarea>
+        </div>
+        <button
+          type="submit"
+          class="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-medium py-3 px-6 rounded-lg transition-all duration-200 transform hover:scale-[1.02] active:scale-[0.98] shadow-lg hover:shadow-xl"
         >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M6 18L18 6M6 6l12 12"
-          />
-        </svg>
+          <i class="fas fa-plus mr-2"></i>
+          Add Task
+        </button>
+      </form>
+    </div>
+
+    <!-- Filter Tabs -->
+    <div
+      class="bg-gray-800 rounded-lg p-6 mb-6 shadow-xl border border-gray-700"
+    >
+      <div class="flex justify-center space-x-1">
+        <button
+          data-filter="all"
+          data-action="click->todo#setFilter"
+          class="px-6 py-2 rounded-lg font-medium transition-all bg-blue-600 text-white"
+        >
+          All
+        </button>
+        <button
+          data-filter="active"
+          data-action="click->todo#setFilter"
+          class="px-6 py-2 rounded-lg font-medium transition-all text-gray-300 hover:text-white"
+        >
+          Active
+        </button>
+        <button
+          data-filter="completed"
+          data-action="click->todo#setFilter"
+          class="px-6 py-2 rounded-lg font-medium transition-all text-gray-300 hover:text-white"
+        >
+          Completed
+        </button>
+      </div>
+    </div>
+
+    <!-- Tasks List -->
+    <div class="bg-gray-800 rounded-lg shadow-xl border border-gray-700 mb-6">
+      <div
+        data-todo-target="list"
+        class="max-h-[60vh] overflow-y-auto custom-scrollbar"
+      ></div>
+    </div>
+
+    <div
+      class="flex justify-between items-center bg-gray-800 rounded-lg p-4 shadow-xl border border-gray-700"
+    >
+      <span data-todo-target="count" class="text-gray-300 font-medium">
+        0 tasks left
+      </span>
+      <button
+        data-action="click->todo#clearCompleted"
+        class="bg-red-600/20 hover:bg-red-600/30 text-red-400 hover:text-red-300 px-4 py-2 rounded-lg font-medium transition-all border border-red-600/30"
+      >
+        <i class="fas fa-trash mr-2"></i>
+        Clear Completed
       </button>
     </div>
-    <div>
-      <p>Hide Notification, Press button X to know javascript Stimulus.js works</p>
-    </div>
-  </article>
+  </div>
 </div>
-</div
