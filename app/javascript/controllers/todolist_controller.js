@@ -1,4 +1,6 @@
 import { Controller } from "@hotwired/stimulus";
+import Sortable from "sortablejs";
+import Swal from "sweetalert2";
 
 export default class TodolistController extends Controller {
   static targets = ["taskInput", "taskList", "taskCount", "noTasksMessage"];
@@ -7,6 +9,34 @@ export default class TodolistController extends Controller {
   connect() {
     this.tasks = [];
     this.loadTasks();
+    this.initSortable();
+  }
+
+  initSortable() {
+    new Sortable(this.taskListTarget, {
+      animation: 150,
+      handle: ".cursor-move", // Drag handle selector
+      ghostClass: "bg-gray-700/50", // Class for the drop placeholder
+      dragClass: "opacity-50", // Class for the dragged item
+      onEnd: (event) => {
+        // Update tasks array based on new order
+        const taskElements = Array.from(this.taskListTarget.children);
+        const newTasks = [];
+
+        taskElements.forEach((element) => {
+          if (element.dataset.taskId) {
+            const taskId = parseInt(element.dataset.taskId);
+            const task = this.tasks.find((t) => t.id === taskId);
+            if (task) {
+              newTasks.push(task);
+            }
+          }
+        });
+
+        this.tasks = newTasks;
+        this.saveTasks();
+      },
+    });
   }
 
   loadTasks() {
@@ -56,10 +86,12 @@ export default class TodolistController extends Controller {
     }
   }
 
-  // Delete a task
+  // Delete a task (simplified without SweetAlert)
   deleteTask(event) {
-    const id = parseInt(event.currentTarget.dataset.taskId);
-    const taskElement = event.currentTarget.closest("[data-task-id]");
+    event.preventDefault();
+    const button = event.currentTarget;
+    const taskId = parseInt(button.dataset.taskId);
+    const taskElement = button.closest("[data-task-id]");
 
     // Add fade out animation
     taskElement.style.transition = "all 0.3s ease";
@@ -67,7 +99,7 @@ export default class TodolistController extends Controller {
     taskElement.style.transform = "translateX(20px)";
 
     setTimeout(() => {
-      this.tasks = this.tasks.filter((task) => task.id !== id);
+      this.tasks = this.tasks.filter((task) => task.id !== taskId);
       this.saveTasks();
       this.renderTasks();
     }, 300);
@@ -86,24 +118,75 @@ export default class TodolistController extends Controller {
     this.renderTasks();
   }
 
-  // Clear completed tasks
-  clearCompleted() {
-    const completedElements = this.taskListTarget.querySelectorAll(
-      "[data-task-id].completed"
-    );
+  // Clear completed tasks with SweetAlert confirmation
+  async clearCompleted() {
+    const completedTasks = this.tasks.filter((task) => task.completed);
 
-    // Animate all completed tasks
-    completedElements.forEach((element) => {
-      element.style.transition = "all 0.3s ease";
-      element.style.opacity = "0";
-      element.style.transform = "translateX(20px)";
+    if (completedTasks.length === 0) {
+      Swal.fire({
+        title: "No Completed Tasks",
+        text: "There are no completed tasks to clear.",
+        icon: "info",
+        background: document.documentElement.classList.contains("dark")
+          ? "#1F2937"
+          : "#FFFFFF",
+        color: document.documentElement.classList.contains("dark")
+          ? "#FFFFFF"
+          : "#000000",
+      });
+      return;
+    }
+
+    const result = await Swal.fire({
+      title: "Clear Completed Tasks?",
+      text: `Are you sure you want to clear ${completedTasks.length} completed task(s)?`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Clear",
+      cancelButtonText: "Cancel",
+      confirmButtonColor: "#EF4444",
+      cancelButtonColor: "#6B7280",
+      background: document.documentElement.classList.contains("dark")
+        ? "#1F2937"
+        : "#FFFFFF",
+      color: document.documentElement.classList.contains("dark")
+        ? "#FFFFFF"
+        : "#000000",
     });
 
-    setTimeout(() => {
-      this.tasks = this.tasks.filter((task) => !task.completed);
-      this.saveTasks();
-      this.renderTasks();
-    }, 300);
+    if (result.isConfirmed) {
+      const completedElements = this.taskListTarget.querySelectorAll(
+        "[data-task-id].completed"
+      );
+
+      // Animate all completed tasks
+      completedElements.forEach((element) => {
+        element.style.transition = "all 0.3s ease";
+        element.style.opacity = "0";
+        element.style.transform = "translateX(20px)";
+      });
+
+      setTimeout(() => {
+        this.tasks = this.tasks.filter((task) => !task.completed);
+        this.saveTasks();
+        this.renderTasks();
+
+        // Show success message
+        Swal.fire({
+          title: "Cleared!",
+          text: "Completed tasks have been cleared.",
+          icon: "success",
+          timer: 1500,
+          showConfirmButton: false,
+          background: document.documentElement.classList.contains("dark")
+            ? "#1F2937"
+            : "#FFFFFF",
+          color: document.documentElement.classList.contains("dark")
+            ? "#FFFFFF"
+            : "#000000",
+        });
+      }, 300);
+    }
   }
 
   // Filter tasks
@@ -163,7 +246,8 @@ export default class TodolistController extends Controller {
     filteredTasks.forEach((task) => {
       const taskItem = document.createElement("div");
       taskItem.className =
-        "flex items-center p-3 bg-gray-700 rounded-lg border border-gray-600 hover:border-gray-500 transition-colors duration-200";
+        "flex items-center p-3 bg-gray-50 dark:bg-gray-700 rounded-lg border border-gray-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500 transition-colors duration-200";
+      taskItem.dataset.taskId = task.id; // Add data-task-id attribute for sorting
 
       taskItem.innerHTML = `
         <div class="flex-shrink-0 mr-3 text-gray-400 cursor-move">
@@ -182,12 +266,15 @@ export default class TodolistController extends Controller {
           }
         </button>
         <span class="flex-1 text-left break-words ${
-          task.completed ? "line-through text-gray-500" : "text-white"
+          task.completed
+            ? "line-through text-gray-400 dark:text-gray-500"
+            : "text-gray-900 dark:text-white"
         }">${this.escapeHtml(task.text)}</span>
         <button 
           data-action="click->todolist#deleteTask"
           data-task-id="${task.id}"
-          class="clickable flex-shrink-0 ml-3 text-red-400 hover:text-red-300 transition-colors duration-200 p-2">
+          class="delete-btn clickable flex-shrink-0 ml-3 text-red-400 hover:text-red-300 transition-colors duration-200 p-2"
+        >
           <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
             <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
           </svg>
@@ -196,12 +283,14 @@ export default class TodolistController extends Controller {
 
       this.taskListTarget.appendChild(taskItem);
     });
+
+    // Reinitialize Sortable after rendering
+    this.initSortable();
   }
 
-  // Add these helper methods for checkbox SVGs
   getCheckboxCheckedSvg() {
     return `
-      <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-blue-500 clickable" viewBox="0 0 20 20" fill="currentColor">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-blue-500 dark:text-blue-400 clickable" viewBox="0 0 20 20" fill="currentColor">
         <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
       </svg>
     `;
@@ -209,7 +298,7 @@ export default class TodolistController extends Controller {
 
   getCheckboxUncheckedSvg() {
     return `
-      <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-400 clickable" viewBox="0 0 20 20" fill="currentColor">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-400 dark:text-gray-500 clickable" viewBox="0 0 20 20" fill="currentColor">
         <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm0-2a6 6 0 100-12 6 6 0 000 12z" clip-rule="evenodd" />
       </svg>
     `;

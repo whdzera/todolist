@@ -5,7 +5,9 @@
   "author": "whdzera",
   "license": "MIT",
   "dependencies": {
-    "@hotwired/stimulus": "^3.2.2"
+    "@hotwired/stimulus": "^3.2.2",
+    "sortablejs": "^1.15.6",
+    "sweetalert2": "^11.22.5"
   },
   "devDependencies": {
     "@tailwindcss/cli": "^4.1.8",

@@ -1,7 +1,7 @@
 title: To Do List
 email: whdzera@gmail.com
 description: Todolist app
-baseurl: "" 
+baseurl: "/todolist" 
 url: ""
 
 include:

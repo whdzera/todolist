@@ -4,10 +4,14 @@ layout: default
 
 <section class="py-8 px-4">
   <div class="container mx-auto max-w-2xl">
-    <h1 class="text-4xl font-bold text-center mb-8">To-Do List</h1>
+    <h1
+      class="text-4xl font-bold text-center mb-8 text-gray-900 dark:text-white"
+    >
+      To-Do List
+    </h1>
 
     <div
-      class="bg-gray-800 rounded-lg shadow-xl p-6"
+      class="bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6"
       data-controller="todolist"
       data-todolist-current-filter-value="all"
     >
@@ -16,7 +20,7 @@ layout: default
         <textarea
           data-todolist-target="taskInput"
           data-action="keypress->todolist#handleKeypress"
-          class="w-full p-3 rounded-lg bg-gray-700 text-white placeholder-gray-400 border border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:outline-none resize-none"
+          class="w-full p-3 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border border-gray-200 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:outline-none resize-none"
           rows="3"
           placeholder="Add a new task..."
         ></textarea>
@@ -43,7 +47,7 @@ layout: default
       <!-- Filter Tabs -->
       <div class="mb-6">
         <div class="flex justify-center">
-          <div class="bg-gray-700 rounded-lg p-1 flex">
+          <div class="bg-gray-100 dark:bg-gray-700 rounded-lg p-1 flex">
             <button
               data-action="click->todolist#filterTasks"
               data-filter="all"
@@ -77,7 +81,7 @@ layout: default
         >
           <div
             data-todolist-target="noTasksMessage"
-            class="text-center py-8 text-gray-400"
+            class="text-center py-8 text-gray-500 dark:text-gray-400"
           >
             No tasks yet
           </div>
@@ -86,7 +90,9 @@ layout: default
 
       <!-- Task Controls -->
       <div class="flex justify-between items-center">
-        <span data-todolist-target="taskCount" class="text-gray-400"
+        <span
+          data-todolist-target="taskCount"
+          class="text-gray-500 dark:text-gray-400"
           >0 tasks left</span
         >
         <button

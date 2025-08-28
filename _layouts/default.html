@@ -6,8 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
 
     <title>
-      {% if page.title %} {{ page.title }} | {{ site.title }} {% else %} {{
-      site.title }} {% endif %}
+      {% if page.title %} {{ page.title }} | {{ site.title }} {% else %}
+      {{site.title }} {% endif %}
     </title>
 
     <meta
@@ -49,8 +49,17 @@
   </head>
 
   <body
-    class="bg-gray-100 dark:bg-gray-900 dark:text-white transition-colors duration-300 max-h-100 overflow-y-auto"
+    class="bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-colors duration-300"
+    data-controller="theme"
   >
+    <div class="fixed top-4 right-4 z-50">
+      <button
+        class="p-2 rounded-lg bg-white/10 backdrop-blur-sm hover:bg-white/20 transition-all duration-200 cursor-pointer"
+        data-action="theme#toggle"
+      >
+        <div data-theme-target="icon"></div>
+      </button>
+    </div>
     {{ content }}
   </body>
 </html>
