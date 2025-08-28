@@ -1,0 +1,8 @@
+title: To Do List
+email: whdzera@gmail.com
+description: Todolist app
+baseurl: "" 
+url: ""
+
+include:
+  - app

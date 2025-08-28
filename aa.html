@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>To-Do List - Stimulus.js</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              dark: {
+                50: "#f8fafc",
+                100: "#f1f5f9",
+                200: "#e2e8f0",
+                300: "#cbd5e1",
+                400: "#94a3b8",
+                500: "#64748b",
+                600: "#475569",
+                700: "#334155",
+                800: "#1e293b",
+                900: "#0f172a",
+                950: "#020617",
+              },
+            },
+          },
+        },
+      };
+    </script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <script type="module">
+      import {
+        Application,
+        Controller,
+      } from "https://unpkg.com/@hotwired/stimulus/dist/stimulus.js";
+
+      window.Stimulus = Application.start();
+
+      class TodoController extends Controller {
+        static targets = ["input", "list", "count", "template"];
+        static values = {
+          tasks: Array,
+          filter: String,
+        };
+
+        connect() {
+          this.filterValue = "all";
+          this.loadTasks();
+          this.render();
+        }
+
+        tasksValueChanged() {
+          this.saveTasks();
+          this.render();
+        }
+
+        filterValueChanged() {
+          this.render();
+          this.updateFilterTabs();
+        }
+
+        loadTasks() {
+          const storedTasks = localStorage.getItem("stimulus-tasks");
+          if (storedTasks) {
+            this.tasksValue = JSON.parse(storedTasks);
+          } else {
+            this.tasksValue = [];
+          }
+        }
+
+        saveTasks() {
+          localStorage.setItem(
+            "stimulus-tasks",
+            JSON.stringify(this.tasksValue)
+          );
+        }
+
+        addTask(event) {
+          event.preventDefault();
+          const taskText = this.inputTarget.value.trim();
+          if (taskText === "") return;
+
+          const newTask = {
+            id: Date.now(),
+            text: taskText,
+            completed: false,
+          };
+
+          this.tasksValue = [...this.tasksValue, newTask];
+          this.inputTarget.value = "";
+        }
+
+        toggleTask(event) {
+          const taskId = parseInt(event.currentTarget.dataset.taskId);
+          this.tasksValue = this.tasksValue.map((task) =>
+            task.id === taskId ? { ...task, completed: !task.completed } : task
+          );
+        }
+
+        deleteTask(event) {
+          const taskId = parseInt(event.currentTarget.dataset.taskId);
+          this.tasksValue = this.tasksValue.filter(
+            (task) => task.id !== taskId
+          );
+        }
+
+        clearCompleted() {
+          this.tasksValue = this.tasksValue.filter((task) => !task.completed);
+        }
+
+        setFilter(event) {
+          event.preventDefault();
+          this.filterValue = event.currentTarget.dataset.filter;
+        }
+
+        handleKeydown(event) {
+          if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault();
+            this.addTask(event);
+          }
+        }
+
+        render() {
+          const filteredTasks = this.getFilteredTasks();
+          const activeCount = this.tasksValue.filter(
+            (task) => !task.completed
+          ).length;
+
+          // Update count
+          this.countTarget.textContent = `${activeCount} task${
+            activeCount !== 1 ? "s" : ""
+          } left`;
+
+          // Clear and render tasks
+          this.listTarget.innerHTML = "";
+
+          if (filteredTasks.length === 0) {
+            this.renderNoTasks();
+          } else {
+            filteredTasks.forEach((task) => this.renderTask(task));
+          }
+        }
+
+        getFilteredTasks() {
+          switch (this.filterValue) {
+            case "active":
+              return this.tasksValue.filter((task) => !task.completed);
+            case "completed":
+              return this.tasksValue.filter((task) => task.completed);
+            default:
+              return this.tasksValue;
+          }
+        }
+
+        renderNoTasks() {
+          const noTasksElement = document.createElement("div");
+          noTasksElement.className = "text-center py-8 text-gray-400";
+          noTasksElement.textContent = "No tasks";
+          this.listTarget.appendChild(noTasksElement);
+        }
+
+        renderTask(task) {
+          const taskElement = document.createElement("div");
+          taskElement.className =
+            "flex items-center p-4 border-b border-gray-700 group hover:bg-gray-800 transition-colors";
+
+          taskElement.innerHTML = `
+                    <div class="drag-handle cursor-move mr-3 text-gray-500 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <i class="fas fa-grip-vertical"></i>
+                    </div>
+                    <button 
+                        class="mr-3 text-xl transition-colors hover:text-blue-400" 
+                        data-action="click->todo#toggleTask"
+                        data-task-id="${task.id}"
+                    >
+                        <i class="far ${
+                          task.completed
+                            ? "fa-check-square text-green-400"
+                            : "fa-square text-gray-400"
+                        }"></i>
+                    </button>
+                    <span class="flex-grow text-left break-words mr-3 ${
+                      task.completed
+                        ? "line-through text-gray-500"
+                        : "text-gray-100"
+                    }">
+                        ${this.escapeHtml(task.text)}
+                    </span>
+                    <button 
+                        class="text-red-400 hover:text-red-300 opacity-0 group-hover:opacity-100 transition-all p-2 rounded hover:bg-red-500/10"
+                        data-action="click->todo#deleteTask"
+                        data-task-id="${task.id}"
+                    >
+                        <i class="fas fa-trash"></i>
+                    </button>
+                `;
+
+          this.listTarget.appendChild(taskElement);
+        }
+
+        updateFilterTabs() {
+          const tabs = this.element.querySelectorAll("[data-filter]");
+          tabs.forEach((tab) => {
+            if (tab.dataset.filter === this.filterValue) {
+              tab.classList.add("bg-blue-600", "text-white");
+              tab.classList.remove("text-gray-300", "hover:text-white");
+            } else {
+              tab.classList.remove("bg-blue-600", "text-white");
+              tab.classList.add("text-gray-300", "hover:text-white");
+            }
+          });
+        }
+
+        escapeHtml(text) {
+          const div = document.createElement("div");
+          div.textContent = text;
+          return div.innerHTML;
+        }
+      }
+
+      Stimulus.register("todo", TodoController);
+    </script>
+  </head>
+  <body class="bg-gray-900 text-white min-h-screen">
+    <div data-controller="todo" class="container mx-auto px-4 py-8">
+      <!-- Header -->
+      <div class="text-center mb-8">
+        <h1
+          class="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500 mb-2"
+        >
+          To-Do List
+        </h1>
+        <p class="text-gray-400">
+          Stay organized with Stimulus.js & Tailwind CSS
+        </p>
+      </div>
+
+      <div class="max-w-2xl mx-auto">
+        <!-- Input Section -->
+        <div
+          class="bg-gray-800 rounded-lg p-6 mb-6 shadow-xl border border-gray-700"
+        >
+          <form data-action="submit->todo#addTask" class="space-y-4">
+            <div class="relative">
+              <textarea
+                data-todo-target="input"
+                data-action="keydown->todo#handleKeydown"
+                placeholder="What needs to be done?"
+                class="w-full p-4 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none min-h-[50px] transition-all"
+                rows="2"
+              ></textarea>
+            </div>
+            <button
+              type="submit"
+              class="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-medium py-3 px-6 rounded-lg transition-all duration-200 transform hover:scale-[1.02] active:scale-[0.98] shadow-lg hover:shadow-xl"
+            >
+              <i class="fas fa-plus mr-2"></i>
+              Add Task
+            </button>
+          </form>
+        </div>
+
+        <!-- Filter Tabs -->
+        <div
+          class="bg-gray-800 rounded-lg p-6 mb-6 shadow-xl border border-gray-700"
+        >
+          <div class="flex justify-center space-x-1">
+            <button
+              data-filter="all"
+              data-action="click->todo#setFilter"
+              class="px-6 py-2 rounded-lg font-medium transition-all bg-blue-600 text-white"
+            >
+              All
+            </button>
+            <button
+              data-filter="active"
+              data-action="click->todo#setFilter"
+              class="px-6 py-2 rounded-lg font-medium transition-all text-gray-300 hover:text-white"
+            >
+              Active
+            </button>
+            <button
+              data-filter="completed"
+              data-action="click->todo#setFilter"
+              class="px-6 py-2 rounded-lg font-medium transition-all text-gray-300 hover:text-white"
+            >
+              Completed
+            </button>
+          </div>
+        </div>
+
+        <!-- Tasks List -->
+        <div
+          class="bg-gray-800 rounded-lg shadow-xl border border-gray-700 mb-6"
+        >
+          <div
+            data-todo-target="list"
+            class="max-h-[60vh] overflow-y-auto custom-scrollbar"
+          >
+            <!-- Tasks will be rendered here -->
+          </div>
+        </div>
+
+        <!-- Footer Controls -->
+        <div
+          class="flex justify-between items-center bg-gray-800 rounded-lg p-4 shadow-xl border border-gray-700"
+        >
+          <span data-todo-target="count" class="text-gray-300 font-medium">
+            0 tasks left
+          </span>
+          <button
+            data-action="click->todo#clearCompleted"
+            class="bg-red-600/20 hover:bg-red-600/30 text-red-400 hover:text-red-300 px-4 py-2 rounded-lg font-medium transition-all border border-red-600/30"
+          >
+            <i class="fas fa-trash mr-2"></i>
+            Clear Completed
+          </button>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <footer class="text-center mt-12 pt-8 border-t border-gray-800">
+        <p class="text-gray-500">
+          Built with
+          <span class="text-blue-400 font-semibold">Stimulus.js</span>
+          &
+          <span class="text-cyan-400 font-semibold">Tailwind CSS</span>
+        </p>
+      </footer>
+    </div>
+
+    <style>
+      .custom-scrollbar::-webkit-scrollbar {
+        width: 6px;
+      }
+
+      .custom-scrollbar::-webkit-scrollbar-track {
+        background: #374151;
+        border-radius: 3px;
+      }
+
+      .custom-scrollbar::-webkit-scrollbar-thumb {
+        background: #6b7280;
+        border-radius: 3px;
+      }
+
+      .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+        background: #9ca3af;
+      }
+
+      @keyframes slideIn {
+        from {
+          opacity: 0;
+          transform: translateY(-10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .task-item {
+        animation: slideIn 0.2s ease-out;
+      }
+    </style>
+  </body>
+</html>
