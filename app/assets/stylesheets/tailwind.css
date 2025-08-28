@@ -1,34 +1,7 @@
 @import "tailwindcss";
 
-.custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
-}
+@custom-variant dark (&:where(.dark, .dark *));
 
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: #374151;
-  border-radius: 3px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #6b7280;
-  border-radius: 3px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #9ca3af;
-}
-
-@keyframes slideIn {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.task-item {
-  animation: slideIn 0.2s ease-out;
+.clickable {
+  cursor: pointer;
 }

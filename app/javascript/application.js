@@ -2,5 +2,5 @@ import { Application } from "@hotwired/stimulus";
 
 window.Stimulus = Application.start();
 
-import TodoController from "./controllers/todo_controller.js";
-Stimulus.register("todo", TodoController);
+import TodolistController from "./controllers/todolist_controller.js";
+Stimulus.register("todolist", TodolistController);

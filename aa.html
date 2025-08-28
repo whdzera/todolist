@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>To-Do List - Stimulus.js & Tailwind CSS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {},
+        },
+      };
+    </script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <script type="importmap">
+      {
+        "imports": {
+          "@hotwired/stimulus": "https://unpkg.com/@hotwired/stimulus/dist/stimulus.js"
+        }
+      }
+    </script>
+  </head>
+  <body class="bg-gray-900 text-white min-h-screen">
+    <section class="py-8 px-4">
+      <div class="container mx-auto max-w-2xl">
+        <h1 class="text-4xl font-bold text-center mb-8">To-Do List</h1>
+
+        <div
+          class="bg-gray-800 rounded-lg shadow-xl p-6"
+          data-controller="todolist"
+          data-todolist-current-filter-value="all"
+        >
+          <!-- Input Form -->
+          <div class="mb-6">
+            <textarea
+              data-todolist-target="taskInput"
+              data-action="keypress->todolist#handleKeypress"
+              class="w-full p-3 rounded-lg bg-gray-700 text-white placeholder-gray-400 border border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:outline-none resize-none"
+              rows="3"
+              placeholder="Add a new task..."
+            ></textarea>
+            <button
+              data-action="click->todolist#addTask"
+              class="mt-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200 flex items-center gap-2"
+            >
+              <i class="fas fa-plus"></i>
+              <span>Add Task</span>
+            </button>
+          </div>
+
+          <!-- Filter Tabs -->
+          <div class="mb-6">
+            <div class="flex justify-center">
+              <div class="bg-gray-700 rounded-lg p-1 flex">
+                <button
+                  data-action="click->todolist#filterTasks"
+                  data-filter="all"
+                  class="px-4 py-2 rounded-md text-sm font-medium transition-colors duration-200 bg-blue-600 text-white"
+                >
+                  All
+                </button>
+                <button
+                  data-action="click->todolist#filterTasks"
+                  data-filter="active"
+                  class="px-4 py-2 rounded-md text-sm font-medium transition-colors duration-200 text-gray-300 hover:text-white"
+                >
+                  Active
+                </button>
+                <button
+                  data-action="click->todolist#filterTasks"
+                  data-filter="completed"
+                  class="px-4 py-2 rounded-md text-sm font-medium transition-colors duration-200 text-gray-300 hover:text-white"
+                >
+                  Completed
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Task List -->
+          <div class="mb-6">
+            <div
+              data-todolist-target="taskList"
+              class="max-h-96 overflow-y-auto space-y-2 px-1"
+            >
+              <div
+                data-todolist-target="noTasksMessage"
+                class="text-center py-8 text-gray-400"
+              >
+                No tasks yet
+              </div>
+            </div>
+          </div>
+
+          <!-- Task Controls -->
+          <div class="flex justify-between items-center">
+            <span data-todolist-target="taskCount" class="text-gray-400"
+              >0 tasks left</span
+            >
+            <button
+              data-action="click->todolist#clearCompleted"
+              class="bg-red-600 hover:bg-red-700 text-white text-sm py-2 px-4 rounded-lg transition-colors duration-200"
+            >
+              Clear Completed
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 py-4 mt-8">
+      <div class="text-center">
+        <a
+          href="#"
+          class="text-white font-semibold hover:text-blue-400 transition-colors duration-200"
+        >
+          [Home]
+        </a>
+      </div>
+    </footer>
+
+    <script type="module">
+      import { Application, Controller } from "@hotwired/stimulus";
+
+      class TodolistController extends Controller {
+        static targets = [
+          "taskInput",
+          "taskList",
+          "taskCount",
+          "noTasksMessage",
+        ];
+        static values = { currentFilter: String };
+
+        connect() {
+          this.tasks = [];
+          this.loadTasks();
+        }
+
+        // Load tasks from memory (since localStorage isn't available)
+        loadTasks() {
+          // In a real application, you would load from localStorage here
+          // For now, we'll start with empty tasks
+          this.renderTasks();
+        }
+
+        // Save tasks (placeholder for localStorage functionality)
+        saveTasks() {
+          // In a real application, you would save to localStorage here
+          // localStorage.setItem("tasks", JSON.stringify(this.tasks))
+        }
+
+        // Add a new task
+        addTask() {
+          const taskText = this.taskInputTarget.value.trim();
+          if (taskText === "") return;
+
+          const newTask = {
+            id: Date.now(),
+            text: taskText,
+            completed: false,
+          };
+
+          this.tasks.push(newTask);
+          this.taskInputTarget.value = "";
+          this.saveTasks();
+          this.renderTasks();
+        }
+
+        // Handle Enter key press
+        handleKeypress(event) {
+          if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault();
+            this.addTask();
+          }
+        }
+
+        // Delete a task
+        deleteTask(event) {
+          const id = parseInt(event.currentTarget.dataset.taskId);
+          this.tasks = this.tasks.filter((task) => task.id !== id);
+          this.saveTasks();
+          this.renderTasks();
+        }
+
+        // Toggle task completion
+        toggleCompleted(event) {
+          const id = parseInt(event.currentTarget.dataset.taskId);
+          this.tasks = this.tasks.map((task) => {
+            if (task.id === id) {
+              return { ...task, completed: !task.completed };
+            }
+            return task;
+          });
+          this.saveTasks();
+          this.renderTasks();
+        }
+
+        // Clear completed tasks
+        clearCompleted() {
+          this.tasks = this.tasks.filter((task) => !task.completed);
+          this.saveTasks();
+          this.renderTasks();
+        }
+
+        // Filter tasks
+        filterTasks(event) {
+          const filter = event.currentTarget.dataset.filter;
+          this.currentFilterValue = filter;
+
+          // Update active tab styling
+          const filterButtons = this.element.querySelectorAll("[data-filter]");
+          filterButtons.forEach((btn) => {
+            if (btn.dataset.filter === filter) {
+              btn.classList.add("bg-blue-600", "text-white");
+              btn.classList.remove("text-gray-300", "hover:text-white");
+            } else {
+              btn.classList.remove("bg-blue-600", "text-white");
+              btn.classList.add("text-gray-300", "hover:text-white");
+            }
+          });
+
+          this.renderTasks();
+        }
+
+        // Render tasks
+        renderTasks() {
+          // Filter tasks based on current filter
+          let filteredTasks = this.tasks;
+          if (this.currentFilterValue === "active") {
+            filteredTasks = this.tasks.filter((task) => !task.completed);
+          } else if (this.currentFilterValue === "completed") {
+            filteredTasks = this.tasks.filter((task) => task.completed);
+          }
+
+          // Clear task list
+          this.taskListTarget.innerHTML = "";
+
+          // Update task count
+          const activeCount = this.tasks.filter(
+            (task) => !task.completed
+          ).length;
+          this.taskCountTarget.textContent = `${activeCount} task${
+            activeCount !== 1 ? "s" : ""
+          } left`;
+
+          // Show "No tasks" message if there are no tasks
+          if (filteredTasks.length === 0) {
+            const noTasksMsg = document.createElement("div");
+            noTasksMsg.className = "text-center py-8 text-gray-400";
+            noTasksMsg.textContent =
+              this.currentFilterValue === "all"
+                ? "No tasks yet"
+                : this.currentFilterValue === "active"
+                ? "No active tasks"
+                : "No completed tasks";
+            this.taskListTarget.appendChild(noTasksMsg);
+            return;
+          }
+
+          // Render tasks
+          filteredTasks.forEach((task) => {
+            const taskItem = document.createElement("div");
+            taskItem.className =
+              "flex items-center p-3 bg-gray-700 rounded-lg border border-gray-600 hover:border-gray-500 transition-colors duration-200";
+
+            taskItem.innerHTML = `
+                        <div class="flex-shrink-0 mr-3 text-gray-400 cursor-move">
+                            <i class="fas fa-grip-vertical"></i>
+                        </div>
+                        <button 
+                            data-action="click->todolist#toggleCompleted"
+                            data-task-id="${task.id}"
+                            class="flex-shrink-0 mr-3 text-xl hover:text-blue-400 transition-colors duration-200">
+                            <i class="far ${
+                              task.completed
+                                ? "fa-check-square text-green-400"
+                                : "fa-square text-gray-400"
+                            }"></i>
+                        </button>
+                        <span class="flex-1 text-left break-words ${
+                          task.completed
+                            ? "line-through text-gray-500"
+                            : "text-white"
+                        }">${this.escapeHtml(task.text)}</span>
+                        <button 
+                            data-action="click->todolist#deleteTask"
+                            data-task-id="${task.id}"
+                            class="flex-shrink-0 ml-3 text-red-400 hover:text-red-300 transition-colors duration-200 p-2">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    `;
+
+            this.taskListTarget.appendChild(taskItem);
+          });
+        }
+
+        // Escape HTML to prevent XSS
+        escapeHtml(text) {
+          const div = document.createElement("div");
+          div.textContent = text;
+          return div.innerHTML;
+        }
+      }
+
+      // Initialize Stimulus application
+      const application = Application.start();
+      application.register("todolist", TodolistController);
+    </script>
+  </body>
+</html>

@@ -2,90 +2,100 @@
 layout: default
 ---
 
-<div data-controller="todo" class="container mx-auto px-4 py-8">
-  <div class="text-center mb-8">
-    <h1
-      class="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-blue-600 mb-2"
-    >
-      To-Do List
-    </h1>
-  </div>
+<section class="py-8 px-4">
+  <div class="container mx-auto max-w-2xl">
+    <h1 class="text-4xl font-bold text-center mb-8">To-Do List</h1>
 
-  <div class="max-w-2xl mx-auto">
-    <!-- Input Section -->
     <div
-      class="bg-gray-800 rounded-lg p-6 mb-6 shadow-xl border border-gray-700"
+      class="bg-gray-800 rounded-lg shadow-xl p-6"
+      data-controller="todolist"
+      data-todolist-current-filter-value="all"
     >
-      <form data-action="submit->todo#addTask" class="space-y-4">
-        <div class="relative">
-          <textarea
-            data-todo-target="input"
-            data-action="keydown->todo#handleKeydown"
-            placeholder="What needs to be done?"
-            class="w-full p-4 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none min-h-[50px] transition-all"
-            rows="2"
-          ></textarea>
+      <!-- Input Form -->
+      <div class="mb-6">
+        <textarea
+          data-todolist-target="taskInput"
+          data-action="keypress->todolist#handleKeypress"
+          class="w-full p-3 rounded-lg bg-gray-700 text-white placeholder-gray-400 border border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:outline-none resize-none"
+          rows="3"
+          placeholder="Add a new task..."
+        ></textarea>
+        <button
+          data-action="click->todolist#addTask"
+          class="clickable mt-3 bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200 flex items-center gap-2"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="h-5 w-5"
+            viewBox="0 0 20 20"
+            fill="currentColor"
+          >
+            <path
+              fill-rule="evenodd"
+              d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
+              clip-rule="evenodd"
+            />
+          </svg>
+          <span>Add Task</span>
+        </button>
+      </div>
+
+      <!-- Filter Tabs -->
+      <div class="mb-6">
+        <div class="flex justify-center">
+          <div class="bg-gray-700 rounded-lg p-1 flex">
+            <button
+              data-action="click->todolist#filterTasks"
+              data-filter="all"
+              class="clickable px-4 py-2 rounded-md text-sm font-medium transition-colors duration-200 bg-blue-500 text-white"
+            >
+              All
+            </button>
+            <button
+              data-action="click->todolist#filterTasks"
+              data-filter="active"
+              class="clickable px-4 py-2 rounded-md text-sm font-medium transition-colors duration-200 text-gray-300 hover:text-white"
+            >
+              Active
+            </button>
+            <button
+              data-action="click->todolist#filterTasks"
+              data-filter="completed"
+              class="clickable px-4 py-2 rounded-md text-sm font-medium transition-colors duration-200 text-gray-300 hover:text-white"
+            >
+              Completed
+            </button>
+          </div>
         </div>
-        <button
-          type="submit"
-          class="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-medium py-3 px-6 rounded-lg transition-all duration-200 transform hover:scale-[1.02] active:scale-[0.98] shadow-lg hover:shadow-xl"
-        >
-          <i class="fas fa-plus mr-2"></i>
-          Add Task
-        </button>
-      </form>
-    </div>
+      </div>
 
-    <!-- Filter Tabs -->
-    <div
-      class="bg-gray-800 rounded-lg p-6 mb-6 shadow-xl border border-gray-700"
-    >
-      <div class="flex justify-center space-x-1">
-        <button
-          data-filter="all"
-          data-action="click->todo#setFilter"
-          class="px-6 py-2 rounded-lg font-medium transition-all bg-blue-600 text-white"
+      <!-- Task List -->
+      <div class="mb-6">
+        <div
+          data-todolist-target="taskList"
+          class="max-h-96 overflow-y-auto space-y-2 px-1"
         >
-          All
-        </button>
-        <button
-          data-filter="active"
-          data-action="click->todo#setFilter"
-          class="px-6 py-2 rounded-lg font-medium transition-all text-gray-300 hover:text-white"
+          <div
+            data-todolist-target="noTasksMessage"
+            class="text-center py-8 text-gray-400"
+          >
+            No tasks yet
+          </div>
+        </div>
+      </div>
+
+      <!-- Task Controls -->
+      <div class="flex justify-between items-center">
+        <span data-todolist-target="taskCount" class="text-gray-400"
+          >0 tasks left</span
         >
-          Active
-        </button>
         <button
-          data-filter="completed"
-          data-action="click->todo#setFilter"
-          class="px-6 py-2 rounded-lg font-medium transition-all text-gray-300 hover:text-white"
+          data-action="click->todolist#clearCompleted"
+          class="clickable bg-red-500 hover:bg-red-600 text-white text-sm py-2 px-4 rounded-lg transition-colors duration-200"
         >
-          Completed
+          Clear Completed
         </button>
       </div>
     </div>
-
-    <!-- Tasks List -->
-    <div class="bg-gray-800 rounded-lg shadow-xl border border-gray-700 mb-6">
-      <div
-        data-todo-target="list"
-        class="max-h-[60vh] overflow-y-auto custom-scrollbar"
-      ></div>
-    </div>
-
-    <div
-      class="flex justify-between items-center bg-gray-800 rounded-lg p-4 shadow-xl border border-gray-700"
-    >
-      <span data-todo-target="count" class="text-gray-300 font-medium">
-        0 tasks left
-      </span>
-      <button
-        data-action="click->todo#clearCompleted"
-        class="bg-red-600/20 hover:bg-red-600/30 text-red-400 hover:text-red-300 px-4 py-2 rounded-lg font-medium transition-all border border-red-600/30"
-      >
-        <i class="fas fa-trash mr-2"></i>
-        Clear Completed
-      </button>
-    </div>
   </div>
-</div>
+</section>
