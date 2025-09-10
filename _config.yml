@@ -1,8 +1,16 @@
 title: To Do List
 email: whdzera@gmail.com
 description: Todolist app
-baseurl: "/todolist" 
+baseurl: "/todolist"
 url: ""
 
 include:
   - app
+
+exclude:
+  - spec
+  - package.json
+  - package-lock.json
+  - README.md
+  - Rakefile
+  - vite.config.js
